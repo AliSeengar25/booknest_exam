@@ -1,0 +1,2055 @@
+{
+  "info": {
+    "name": "BookNest Exam API",
+    "description": "Base URL: https://booknest-exam-api.vercel.app/api\n\nSetup (once): open the collection, then the Variables tab. Set name, email (your exam-only address, e.g. afternoon.042@example.com with your own roll number) and an exam-only password (6+ characters). Save.\n\nRun \"1. Register\" ONCE. Then use \"2. Login\" whenever you need a token; it is stored in the token variable automatically. Register never signs you in.\n\nIf Register returns 409 your account already exists: just Login. In the Collection Runner, untick \"1. Register\" on later runs.\n\nNever share your filled-in collection or your token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://booknest-exam-api.vercel.app/api",
+      "type": "string"
+    },
+    {
+      "key": "name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Exam flow (happy path)",
+      "description": "Run in order: register once, login, me, books pages 1 and 2, search pages 1 and 2, save, favorites, remove.",
+      "item": [
+        {
+          "name": "1. Register (once per student)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 or 409\", () => pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Creates your exam account and returns the user only (no token). 409 means this email is already registered: skip to Login.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{name}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 · Account created. Please log in.",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Creates your exam account and returns the user only (no token). 409 means this email is already registered: skip to Login.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{name}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Account created. Please log in.\",\n  \"data\": {\n    \"user\": {\n      \"id\": \"7f42d764-52f4-4269-9077-d2538133db3c\",\n      \"name\": \"Areeba Khan\",\n      \"email\": \"afternoon.042@example.com\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Login (saves token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"token\", pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Returns accessToken and user. The test script stores data.accessToken in the collection variable token.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Login successful",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Returns accessToken and user. The test script stores data.accessToken in the collection variable token.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Login successful\",\n  \"data\": {\n    \"accessToken\": \"<JWT>\",\n    \"user\": {\n      \"id\": \"7f42d764-52f4-4269-9077-d2538133db3c\",\n      \"name\": \"Areeba Khan\",\n      \"email\": \"afternoon.042@example.com\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. My profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Profile fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Profile fetched successfully\",\n  \"data\": {\n    \"user\": {\n      \"id\": \"7f42d764-52f4-4269-9077-d2538133db3c\",\n      \"name\": \"Areeba Khan\",\n      \"email\": \"afternoon.042@example.com\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Books · page 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Books fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/books?page=1&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "books"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Books fetched successfully\",\n  \"data\": {\n    \"books\": [\n      {\n        \"id\": 1,\n        \"title\": \"The Silent Forest\",\n        \"author\": \"Daniel Brooks\",\n        \"description\": \"A missing map sends two siblings back to the forest where their father disappeared.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/1.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 4.7,\n        \"totalPages\": 320,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 2,\n        \"title\": \"The Hidden Forest\",\n        \"author\": \"Sana Riaz\",\n        \"description\": \"A violinist finds a diary on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/2.png\",\n        \"genre\": \"Adventure\",\n        \"rating\": 4.3,\n        \"totalPages\": 165,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 3,\n        \"title\": \"The Golden Forest\",\n        \"author\": \"Rosa Lin\",\n        \"description\": \"A courier loses a sealed letter on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/3.png\",\n        \"genre\": \"Fiction\",\n        \"rating\": 5,\n        \"totalPages\": 202,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 4,\n        \"title\": \"The Last Forest\",\n        \"author\": \"Arif Nasir\",\n        \"description\": \"An artist discovers a family secret on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/4.png\",\n        \"genre\": \"Fantasy\",\n        \"rating\": 4.2,\n        \"totalPages\": 239,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 5,\n        \"title\": \"The Wild Forest\",\n        \"author\": \"Bea Young\",\n        \"description\": \"A pilot receives a strange call on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/5.png\",\n        \"genre\": \"Drama\",\n        \"rating\": 4.9,\n        \"totalPages\": 276,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 6,\n        \"title\": \"The Distant Forest\",\n        \"author\": \"Saira Mir\",\n        \"description\": \"Two sisters unearth a photograph on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/6.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 4.1,\n        \"totalPages\": 313,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 7,\n        \"title\": \"The Midnight Forest\",\n        \"author\": \"Neil Khan\",\n        \"description\": \"A teacher spots a coded message on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/7.png\",\n        \"genre\": \"Adventure\",\n        \"rating\": 4.8,\n        \"totalPages\": 350,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 8,\n        \"title\": \"The Forgotten Forest\",\n        \"author\": \"Alia Shah\",\n        \"description\": \"A reporter follows a missing witness on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/8.png\",\n        \"genre\": \"Fiction\",\n        \"rating\": 4,\n        \"totalPages\": 387,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 9,\n        \"title\": \"The Paper Forest\",\n        \"author\": \"Mo Hassan\",\n        \"description\": \"An apprentice opens a locked box on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/9.png\",\n        \"genre\": \"Fantasy\",\n        \"rating\": 4.7,\n        \"totalPages\": 424,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 10,\n        \"title\": \"The Winter Forest\",\n        \"author\": \"Dina Noor\",\n        \"description\": \"A retired sailor receives a parcel on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/10.png\",\n        \"genre\": \"Drama\",\n        \"rating\": 3.9,\n        \"totalPages\": 461,\n        \"isFavorite\": false\n      }\n    ],\n    \"pagination\": {\n      \"currentPage\": 1,\n      \"totalPages\": 10,\n      \"totalItems\": 100,\n      \"limit\": 10,\n      \"hasNextPage\": true\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "5. Books · page 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books?page=2&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Books fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/books?page=2&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "books"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "2"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Books fetched successfully\",\n  \"data\": {\n    \"books\": [\n      {\n        \"id\": 11,\n        \"title\": \"The Silent Harbor\",\n        \"author\": \"Rae Iqbal\",\n        \"description\": \"A cartographer inherits a map at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/11.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 4.6,\n        \"totalPages\": 138,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 12,\n        \"title\": \"The Hidden Harbor\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"A violinist finds a diary at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/12.png\",\n        \"genre\": \"Adventure\",\n        \"rating\": 3.8,\n        \"totalPages\": 175,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 13,\n        \"title\": \"The Golden Harbor\",\n        \"author\": \"Daniel Brooks\",\n        \"description\": \"A courier loses a sealed letter at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/13.png\",\n        \"genre\": \"Fiction\",\n        \"rating\": 4.5,\n        \"totalPages\": 212,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 14,\n        \"title\": \"The Last Harbor\",\n        \"author\": \"Sana Riaz\",\n        \"description\": \"An artist discovers a family secret at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/14.png\",\n        \"genre\": \"Fantasy\",\n        \"rating\": 3.7,\n        \"totalPages\": 249,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 15,\n        \"title\": \"The Wild Harbor\",\n        \"author\": \"Rosa Lin\",\n        \"description\": \"A pilot receives a strange call at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/15.png\",\n        \"genre\": \"Drama\",\n        \"rating\": 4.4,\n        \"totalPages\": 286,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 16,\n        \"title\": \"The Distant Harbor\",\n        \"author\": \"Arif Nasir\",\n        \"description\": \"Two sisters unearth a photograph at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/16.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 3.6,\n        \"totalPages\": 323,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 17,\n        \"title\": \"The Midnight Harbor\",\n        \"author\": \"Bea Young\",\n        \"description\": \"A teacher spots a coded message at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/17.png\",\n        \"genre\": \"Adventure\",\n        \"rating\": 4.3,\n        \"totalPages\": 360,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 18,\n        \"title\": \"The Forgotten Harbor\",\n        \"author\": \"Saira Mir\",\n        \"description\": \"A reporter follows a missing witness at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/18.png\",\n        \"genre\": \"Fiction\",\n        \"rating\": 5,\n        \"totalPages\": 397,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 19,\n        \"title\": \"The Paper Harbor\",\n        \"author\": \"Neil Khan\",\n        \"description\": \"An apprentice opens a locked box at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/19.png\",\n        \"genre\": \"Fantasy\",\n        \"rating\": 4.2,\n        \"totalPages\": 434,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 20,\n        \"title\": \"The Winter Harbor\",\n        \"author\": \"Alia Shah\",\n        \"description\": \"A retired sailor receives a parcel at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/20.png\",\n        \"genre\": \"Drama\",\n        \"rating\": 4.9,\n        \"totalPages\": 471,\n        \"isFavorite\": false\n      }\n    ],\n    \"pagination\": {\n      \"currentPage\": 2,\n      \"totalPages\": 10,\n      \"totalItems\": 100,\n      \"limit\": 10,\n      \"hasNextPage\": true\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "6. Search \"forest\" · page 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books?page=1&limit=10&search=forest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "search",
+                  "value": "forest"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Books fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/books?page=1&limit=10&search=forest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "books"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "search",
+                      "value": "forest"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Books fetched successfully\",\n  \"data\": {\n    \"books\": [\n      {\n        \"id\": 1,\n        \"title\": \"The Silent Forest\",\n        \"author\": \"Daniel Brooks\",\n        \"description\": \"A missing map sends two siblings back to the forest where their father disappeared.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/1.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 4.7,\n        \"totalPages\": 320,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 2,\n        \"title\": \"The Hidden Forest\",\n        \"author\": \"Sana Riaz\",\n        \"description\": \"A violinist finds a diary on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/2.png\",\n        \"genre\": \"Adventure\",\n        \"rating\": 4.3,\n        \"totalPages\": 165,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 3,\n        \"title\": \"The Golden Forest\",\n        \"author\": \"Rosa Lin\",\n        \"description\": \"A courier loses a sealed letter on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/3.png\",\n        \"genre\": \"Fiction\",\n        \"rating\": 5,\n        \"totalPages\": 202,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 4,\n        \"title\": \"The Last Forest\",\n        \"author\": \"Arif Nasir\",\n        \"description\": \"An artist discovers a family secret on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/4.png\",\n        \"genre\": \"Fantasy\",\n        \"rating\": 4.2,\n        \"totalPages\": 239,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 5,\n        \"title\": \"The Wild Forest\",\n        \"author\": \"Bea Young\",\n        \"description\": \"A pilot receives a strange call on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/5.png\",\n        \"genre\": \"Drama\",\n        \"rating\": 4.9,\n        \"totalPages\": 276,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 6,\n        \"title\": \"The Distant Forest\",\n        \"author\": \"Saira Mir\",\n        \"description\": \"Two sisters unearth a photograph on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/6.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 4.1,\n        \"totalPages\": 313,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 7,\n        \"title\": \"The Midnight Forest\",\n        \"author\": \"Neil Khan\",\n        \"description\": \"A teacher spots a coded message on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/7.png\",\n        \"genre\": \"Adventure\",\n        \"rating\": 4.8,\n        \"totalPages\": 350,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 8,\n        \"title\": \"The Forgotten Forest\",\n        \"author\": \"Alia Shah\",\n        \"description\": \"A reporter follows a missing witness on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/8.png\",\n        \"genre\": \"Fiction\",\n        \"rating\": 4,\n        \"totalPages\": 387,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 9,\n        \"title\": \"The Paper Forest\",\n        \"author\": \"Mo Hassan\",\n        \"description\": \"An apprentice opens a locked box on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/9.png\",\n        \"genre\": \"Fantasy\",\n        \"rating\": 4.7,\n        \"totalPages\": 424,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 10,\n        \"title\": \"The Winter Forest\",\n        \"author\": \"Dina Noor\",\n        \"description\": \"A retired sailor receives a parcel on the edge of an ancient forest.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/10.png\",\n        \"genre\": \"Drama\",\n        \"rating\": 3.9,\n        \"totalPages\": 461,\n        \"isFavorite\": false\n      }\n    ],\n    \"pagination\": {\n      \"currentPage\": 1,\n      \"totalPages\": 2,\n      \"totalItems\": 18,\n      \"limit\": 10,\n      \"hasNextPage\": true\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "7. Search \"forest\" · page 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books?page=2&limit=10&search=forest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "search",
+                  "value": "forest"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Books fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/books?page=2&limit=10&search=forest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "books"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "2"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "search",
+                      "value": "forest"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Books fetched successfully\",\n  \"data\": {\n    \"books\": [\n      {\n        \"id\": 12,\n        \"title\": \"The Hidden Harbor\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"A violinist finds a diary at a harbor before the last ferry.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/12.png\",\n        \"genre\": \"Adventure\",\n        \"rating\": 3.8,\n        \"totalPages\": 175,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 24,\n        \"title\": \"The Last Atlas\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"An artist discovers a family secret inside a book of impossible maps.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/24.png\",\n        \"genre\": \"Fantasy\",\n        \"rating\": 4.7,\n        \"totalPages\": 259,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 36,\n        \"title\": \"The Distant Valley\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"Two sisters unearth a photograph in the valley where the clocks stopped.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/36.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 4.1,\n        \"totalPages\": 343,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 48,\n        \"title\": \"The Forgotten Station\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"A reporter follows a missing witness on an abandoned railway platform.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/48.png\",\n        \"genre\": \"Fiction\",\n        \"rating\": 5,\n        \"totalPages\": 427,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 60,\n        \"title\": \"The Winter Garden\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"A retired sailor receives a parcel in a rooftop garden above the city.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/60.png\",\n        \"genre\": \"Drama\",\n        \"rating\": 4.4,\n        \"totalPages\": 151,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 72,\n        \"title\": \"The Hidden Archive\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"A violinist finds a diary in a library no visitor remembers.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/72.png\",\n        \"genre\": \"Adventure\",\n        \"rating\": 3.8,\n        \"totalPages\": 235,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 84,\n        \"title\": \"The Last Island\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"An artist discovers a family secret on an island cut off by storms.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/84.png\",\n        \"genre\": \"Fantasy\",\n        \"rating\": 4.7,\n        \"totalPages\": 319,\n        \"isFavorite\": false\n      },\n      {\n        \"id\": 96,\n        \"title\": \"The Distant Tower\",\n        \"author\": \"Lara Forest\",\n        \"description\": \"Two sisters unearth a photograph in a tower high above the old town.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/96.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 4.1,\n        \"totalPages\": 403,\n        \"isFavorite\": false\n      }\n    ],\n    \"pagination\": {\n      \"currentPage\": 2,\n      \"totalPages\": 2,\n      \"totalItems\": 18,\n      \"limit\": 10,\n      \"hasNextPage\": false\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "8. Save book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites"
+              ]
+            },
+            "description": "Send only bookId as a JSON integer. Your user comes from the token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": {{bookId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 · Book added to favorites",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites"
+                  ]
+                },
+                "description": "Send only bookId as a JSON integer. Your user comes from the token.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bookId\": {{bookId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Book added to favorites\",\n  \"data\": {\n    \"bookId\": 1,\n    \"isFavorite\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "9. My favorites",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Favorites fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Favorites fetched successfully\",\n  \"data\": {\n    \"books\": [\n      {\n        \"id\": 1,\n        \"title\": \"The Silent Forest\",\n        \"author\": \"Daniel Brooks\",\n        \"description\": \"A missing map sends two siblings back to the forest where their father disappeared.\",\n        \"coverImage\": \"https://booknest-exam-api.vercel.app/covers/1.png\",\n        \"genre\": \"Mystery\",\n        \"rating\": 4.7,\n        \"totalPages\": 320,\n        \"isFavorite\": true\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "10. Remove book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "{{bookId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Book removed from favorites",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites/{{bookId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites",
+                    "{{bookId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Book removed from favorites\",\n  \"data\": {\n    \"bookId\": 1,\n    \"isFavorite\": false\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "11. My favorites · empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Favorites fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Favorites fetched successfully\",\n  \"data\": {\n    \"books\": []\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Expected errors",
+      "description": "Each request demonstrates one error status. Login first so protected requests have a token.",
+      "item": [
+        {
+          "name": "Duplicate email → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Run after you have registered once.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{name}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 · Email already registered",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Run after you have registered once.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{name}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Email already registered\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Invalid fields → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.expect(pm.response.code).to.be.oneOf([422]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \" \",\n  \"email\": \"not-an-email\",\n  \"password\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "422 · Name is required (120 characters maximum)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "register"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \" \",\n  \"email\": \"not-an-email\",\n  \"password\": \"123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Name is required (120 characters maximum)\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 · Malformed JSON body",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\": ",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Malformed JSON body\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Wrong password → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.expect(pm.response.code).to.be.oneOf([401]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}-wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "401 · Invalid email or password",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}-wrong\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Invalid email or password\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Missing token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.expect(pm.response.code).to.be.oneOf([401]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "401 · Missing or invalid token",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Missing or invalid token\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Invalid token → 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: \"Authorization\", value: \"Bearer invalid\" });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.expect(pm.response.code).to.be.oneOf([401]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ]
+            },
+            "description": "Sends \"Authorization: Bearer invalid\" (added by this request's pre-request script).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "401 · Invalid or expired token",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/books",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "books"
+                  ]
+                },
+                "description": "Sends \"Authorization: Bearer invalid\" (added by this request's pre-request script).",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Invalid or expired token\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Invalid limit → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books?page=1&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "400 · limit must be an integer from 1 to 50",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/books?page=1&limit=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "books"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "100"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"limit must be an integer from 1 to 50\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "No search results → 200 empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books?page=1&limit=10&search=zzzz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "search",
+                  "value": "zzzz"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Books fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/books?page=1&limit=10&search=zzzz",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "books"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "search",
+                      "value": "zzzz"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Books fetched successfully\",\n  \"data\": {\n    \"books\": [],\n    \"pagination\": {\n      \"currentPage\": 1,\n      \"totalPages\": 0,\n      \"totalItems\": 0,\n      \"limit\": 10,\n      \"hasNextPage\": false\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Page past the end → 200 empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books?page=99&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "99"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Books fetched successfully",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/books?page=99&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "books"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "99"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Books fetched successfully\",\n  \"data\": {\n    \"books\": [],\n    \"pagination\": {\n      \"currentPage\": 99,\n      \"totalPages\": 10,\n      \"totalItems\": 100,\n      \"limit\": 10,\n      \"hasNextPage\": false\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Unknown book → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.expect(pm.response.code).to.be.oneOf([404]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": 9999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "404 · Book not found",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bookId\": 9999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Book not found\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Save twice: first save",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 · Book added to favorites",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bookId\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Book added to favorites\",\n  \"data\": {\n    \"bookId\": 2,\n    \"isFavorite\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Save twice: second save → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 · Book already saved",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bookId\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Book already saved\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Save twice: clean up",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "2"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Book removed from favorites",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites",
+                    "2"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Book removed from favorites\",\n  \"data\": {\n    \"bookId\": 2,\n    \"isFavorite\": false\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove a book that is not saved → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.expect(pm.response.code).to.be.oneOf([404]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "2"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "404 · Saved book not found",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites/2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites",
+                    "2"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Saved book not found\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Invalid book ID in path → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test(\"JSON envelope\", () => pm.expect(pm.response.json()).to.have.all.keys(\"success\", \"message\", \"data\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "abc"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "400 · bookId must be a positive integer",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites",
+                    "abc"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"bookId must be a positive integer\",\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
